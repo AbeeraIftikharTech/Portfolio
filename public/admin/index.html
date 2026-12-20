@@ -1,0 +1,68 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin | Abeera Iftikhar</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.6 system-ui,Segoe UI,sans-serif;background:#F6FAFD;color:#0A1931}
+button{font:inherit;cursor:pointer}input,textarea,select{width:100%;font:inherit;padding:10px 12px;border:1.5px solid #B3CFE5;border-radius:8px;background:#fff;color:#0A1931}
+input:focus,textarea:focus,select:focus{outline:none;border-color:#1A3D63;box-shadow:0 0 0 3px #4a7fa733}
+textarea{min-height:90px;resize:vertical}label{display:block;font-weight:700;font-size:.8rem;margin:12px 0 4px;color:#1A3D63}
+.b{border:0;border-radius:8px;padding:9px 16px;background:#1A3D63;color:#fff;font-weight:700}.b:hover{background:#0A1931}.b.s{background:#B3CFE5;color:#0A1931}.b.s:hover{background:#4A7FA7;color:#fff}.b.d{background:#fff;color:#b3261e;border:1.5px solid #e8b4b0}.b.d:hover{background:#b3261e;color:#fff}
+#login{max-width:360px;margin:15vh auto;background:#fff;padding:32px;border-radius:16px;box-shadow:0 10px 40px #0a19311f}
+header{display:flex;gap:12px;align-items:center;padding:14px 24px;background:#0A1931;color:#fff;position:sticky;top:0;z-index:5}header b{margin-right:auto}
+[hidden]{display:none!important}.wrap{display:grid;grid-template-columns:210px 1fr;min-height:calc(100vh - 60px)}
+nav{background:#fff;padding:14px;border-right:1px solid #dbe7f1}nav button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px;border-radius:8px;color:#1A3D63;font-weight:600}nav button:hover{background:#EAF3FA}nav button.on{background:#1A3D63;color:#fff}
+main{padding:28px;max-width:860px}h2{margin:0 0 6px}.card{background:#fff;border:1px solid #dbe7f1;border-radius:14px;padding:18px 20px;margin:16px 0}
+.card h4{margin:0 0 4px;display:flex;gap:6px;align-items:center}.card h4 span{margin-right:auto}.hint{color:#4A7FA7;font-size:.85rem}.img{display:flex;gap:10px;align-items:center}.img img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid #B3CFE5}
+.msg{border-left:4px solid #4A7FA7}#st{position:fixed;bottom:18px;right:18px;background:#1A3D63;color:#fff;padding:10px 18px;border-radius:10px;display:none}
+@media(max-width:760px){.wrap{grid-template-columns:1fr}nav{display:flex;overflow:auto;gap:4px;border:0}nav button{width:auto;white-space:nowrap}}
+</style></head><body>
+<div id="login"><h2>Admin login</h2><p class="hint">Enter the admin password set on the server.</p><form id="lf"><label>Password<input type="password" id="pw" autocomplete="current-password" autofocus></label><br><button class="b">Log in</button><p id="le" style="color:#b3261e"></p></form></div>
+<div id="app" hidden><header><b>Portfolio admin</b><a class="b s" href="/" target="_blank" style="text-decoration:none">View site</a><button class="b s" id="bk">Download backup</button><button class="b" id="sv">Save changes</button><button class="b s" id="lo">Log out</button></header><div class="wrap"><nav id="nav"></nav><main id="main"></main></div></div>
+<div id="st" role="status"></div>
+<script>
+const $=s=>document.querySelector(s);let T=sessionStorage.getItem('t'),C=null,M=[],tab='hero';
+const F={
+hero:{label:'Hero',kind:'obj',f:[['eyebrow','Small label'],['title','Headline'],['highlight','Highlighted headline part'],['cycleLabel','Text before the cycling word'],['words','Cycling words (one per line)','lines'],['lead','Intro text','area'],['image','Hero image','img']]},
+contact:{label:'Contact & profile',kind:'obj',f:[['email','Public email'],['linkedin','LinkedIn URL'],['github','GitHub profile URL'],['location','Location'],['formEndpoint','External form URL (optional; empty = built-in inbox)']]},
+about:{label:'About',kind:'obj',f:[['paragraphs','Paragraphs (one per line)','lines']]},
+points:{label:'About highlights',kind:'arr',t:'title',f:[['title','Title'],['text','Text','area']]},
+services:{label:'Services',kind:'arr',t:'title',f:[['icon','Icon (one symbol)'],['title','Title'],['desc','Short description'],['items','Service items (one per line)','lines']]},
+expertise:{label:'Expertise / skills',kind:'arr',t:'title',f:[['title','Category'],['tags','Skills (one per line)','lines']]},
+ecosystem:{label:'Skills ecosystem',kind:'arr',t:'name',f:[['name','Group name (e.g. HR)'],['skills','Skills (one per line)','lines']]},
+tools:{label:'Tech stack (logos)',kind:'arr',t:'name',f:[['name','Tool name'],['icon','Logo key: excel, powerbi, googleworkspace, orangehrm, jira, trello, sql, python, github, canva'],['logo','Custom logo (overrides the key)','img'],['use','What I use it for','area'],['projects','Related project titles (one per line, must match a project title)','lines'],['concepts','Tools and concepts learned (one per line)','lines'],['demo','Practical demonstration link']]},
+projects:{label:'Projects',kind:'arr',t:'title',f:[['title','Title'],['category','Category',['HR','Data Analytics','Business Intelligence','Technology']],['tools','Tools used (comma separated)'],['overview','Project overview','area'],['problem','Business problem','area'],['objective','Objectives','area'],['approach','My approach','area'],['results','Results and learnings','area'],['deliverables','Deliverables (one per line)','lines'],['image','Cover image','img'],['screenshots','Screenshots (one link per line)','imgs'],['github','GitHub repository link'],['docUrl','Documentation link'],['liveUrl','Live project link'],['demo','Built-in live demo',['','leave']]]},
+experience:{label:'Experience',kind:'arr',t:'role',f:[['period','Period'],['role','Designation / title'],['org','Organization'],['points','Key points (one per line)','lines'],['skills','Skills developed (one per line)','lines']]},
+insights:{label:'Insights / articles',kind:'arr',t:'title',f:[['title','Title'],['body','Article text (new line = new paragraph)','area']]},
+approach:{label:'Professional approach',kind:'arr',t:'title',f:[['title','Principle'],['text','Text','area']]},
+messages:{label:'Messages'}};
+const e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const toast=m=>{const s=$('#st');s.textContent=m;s.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>s.style.display='none',3200)};
+const api=async(p,o={})=>{const r=await fetch(p,{...o,headers:{'Content-Type':'application/json',Authorization:'Bearer '+T}});if(r.status===401&&T){out();throw 0}return r};
+const out=()=>{sessionStorage.removeItem('t');T=null;$('#app').hidden=true;$('#login').hidden=false};
+const get=(p)=>p.split('.').reduce((o,k)=>o?.[k],C),set=(p,v)=>{const k=p.split('.'),l=k.pop();k.reduce((o,x)=>o[x],C)[l]=v};
+function fld(p,[k,l,t],v){const P=p+'.'+k,id=`data-p="${P}"`;
+if(t==='area')return`<label>${l}<textarea ${id}>${e(v)}</textarea></label>`;
+if(t==='lines')return`<label>${l}<textarea ${id} data-l="1" rows="5">${e((v||[]).join('\n'))}</textarea></label>`;
+if(Array.isArray(t))return`<label>${l}<select ${id}>${t.map(o=>`<option value="${o}" ${o===v?'selected':''}>${o||'None'}</option>`).join('')}</select></label>`;
+if(t==='imgs')return`<label>${l}<textarea ${id} data-l="1" rows="4">${e((v||[]).join('\n'))}</textarea></label><button class="b s" data-upa="${P}" type="button" style="margin-top:6px">Upload and add image</button>`;
+if(t==='img')return`<label>${l}</label><div class="img">${v?`<img src="${e(v)}" alt="">`:''}<input ${id} value="${e(v)}" placeholder="Image link or upload"><button class="b s" data-up="${P}" type="button">Upload</button></div>`;
+return`<label>${l}<input ${id} value="${e(v)}"></label>`}
+function draw(){const s=F[tab];$('#nav').innerHTML=Object.entries(F).map(([k,v])=>`<button data-t="${k}" class="${k===tab?'on':''}">${v.label}${k==='messages'&&M.length?' ('+M.length+')':''}</button>`).join('');let h=`<h2>${s.label}</h2>`;
+if(tab==='messages')h+=(M.length?M.map(m=>`<div class="card msg"><h4><span>${e(m.subject)}</span><button class="b d" data-dm="${m.id}">Delete</button></h4><div class="hint">${e(m.name)} · <a href="mailto:${e(m.email)}">${e(m.email)}</a> · ${new Date(m.date).toLocaleString()}</div><p style="white-space:pre-wrap">${e(m.message)}</p></div>`).join(''):'<p class="hint">No messages yet.</p>');
+else if(s.kind==='obj')h+=`<div class="card">${s.f.map(f=>fld(tab,f,(C[tab]||{})[f[0]])).join('')}</div>`;
+else{h+=(C[tab]||[]).map((it,i)=>`<div class="card"><h4><span>${i+1}. ${e(it[s.t]||'Untitled')}</span><button class="b s" data-a="up" data-i="${i}">↑</button><button class="b s" data-a="dn" data-i="${i}">↓</button><button class="b d" data-a="del" data-i="${i}">Delete</button></h4>${s.f.map(f=>fld(tab+'.'+i,f,it[f[0]])).join('')}</div>`).join('')+`<button class="b" data-a="add">+ Add new</button>`}
+$('#main').innerHTML=h}
+document.addEventListener('input',ev=>{const t=ev.target,p=t.dataset.p;if(!p)return;set(p,t.dataset.l?t.value.split('\n').map(x=>x.trim()).filter(Boolean):t.value)});
+document.addEventListener('change',ev=>{if(ev.target.dataset.p&&ev.target.tagName==='SELECT')set(ev.target.dataset.p,ev.target.value)});
+document.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
+if(d.t){tab=d.t;draw();return}
+if(d.a){const a=C[tab],i=+d.i;if(d.a==='add')a.push(Object.fromEntries(F[tab].f.map(f=>[f[0],(f[2]==='lines'||f[2]==='imgs')?[]:''])));
+else if(d.a==='del'){if(!confirm('Delete this item?'))return;a.splice(i,1)}
+else{const j=d.a==='up'?i-1:i+1;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]]}draw();return}
+if(d.dm){await api('/api/messages/'+d.dm,{method:'DELETE'});M=M.filter(m=>m.id!==d.dm);draw();return}
+if(d.up||d.upa){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.onchange=()=>{const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{try{toast('Uploading…');const x=await api('/api/upload',{method:'POST',body:JSON.stringify({name:f.name,data:r.result.split(',')[1]})}),j=await x.json();if(!x.ok)return toast(j.error);d.upa?set(d.upa,[...(get(d.upa)||[]),j.url]):set(d.up,j.url);draw();toast('Uploaded. Remember to save.')}catch{toast('Upload failed')}};r.readAsDataURL(f)};inp.click()}});
+$('#sv').onclick=async()=>{try{const r=await api('/api/content',{method:'PUT',body:JSON.stringify(C)});toast(r.ok?'Saved. Changes are live on the website.':'Could not save')}catch{toast('Could not save')}};
+$('#lo').onclick=out;
+$('#bk').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(C,null,2)],{type:'application/json'}));a.download='portfolio-backup.json';a.click()};
+async function start(){const[c,m]=await Promise.all([fetch('/api/content').then(r=>r.json()),api('/api/messages').then(r=>r.json())]);C=c;M=m;$('#login').hidden=true;$('#app').hidden=false;draw()}
+$('#lf').onsubmit=async ev=>{ev.preventDefault();$('#le').textContent='';const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:$('#pw').value})});if(!r.ok){$('#le').textContent='Wrong password.';return}T=(await r.json()).token;sessionStorage.setItem('t',T);start()};
+if(T)start().catch(()=>{});
+</script></body></html>
