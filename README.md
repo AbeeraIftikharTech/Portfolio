@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Abeera Iftikhar – Portfolio with admin panel
 
 Needs Node.js 18+ (https://nodejs.org).
@@ -29,3 +30,7 @@ built-in demo), experience, articles and approach. Add, delete and reorder items
 - src/style.css – colors and styles
 - server/index.js – API, login, uploads, contact inbox
 - public/hero.jpg – hero photo (also changeable in admin)
+=======
+# Portfolio
+A modern, responsive personal portfolio showcasing my expertise in HR Operations, Data Analytics, technology, professional projects, and skills. Built with a clean, interactive, and futuristic UI.
+>>>>>>> origin/main

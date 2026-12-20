@@ -25,6 +25,9 @@ return `<svg class="ecosvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Netwo
 (async function init(){
 const C0=await load(),D=defaults;
 const C={...C0,hero:{...D.hero,...C0.hero},contact:Object.fromEntries(Object.entries({...D.contact,...C0.contact}).map(([k,v])=>[k,v||D.contact[k]])),about:{...D.about,...C0.about}};
+const U=s=>{s=String(s||'').trim();return s&&!/^([a-z][a-z0-9+.-]*:|\/|#)/i.test(s)?'https://'+s:s};
+C.contact.linkedin=U(C.contact.linkedin);C.contact.github=U(C.contact.github);C.contact.formEndpoint=U(C.contact.formEndpoint);
+(C.projects||[]).forEach(p=>{p.github=U(p.github);p.docUrl=U(p.docUrl);p.liveUrl=U(p.liveUrl)});(C.tools||[]).forEach(t=>{t.demo=U(t.demo)});
 $('hero').outerHTML=heroHTML(C.hero);
 $('site-footer').outerHTML=footer;
 $('yr').textContent=new Date().getFullYear();
