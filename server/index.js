@@ -4,7 +4,7 @@ import {makeMailer} from './mail.js';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 try{for(const l of fs.readFileSync(path.join(root,'.env'),'utf8').split(/\r?\n/)){const m=l.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/);if(m&&!l.trim().startsWith('#')&&!(m[1] in process.env))process.env[m[1]]=m[2].replace(/^["']|["']$/g,'')}}catch{}
 const mailer=makeMailer();
-console.log(mailer.enabled?`Contact form emails go to ${mailer.to}`:'Email not configured (see README): contact messages are saved to the admin inbox instead.');
+console.log(mailer.enabled?`Email enabled: replies from the admin panel are sent from ${mailer.to}`:'Email sending not set up: messages are saved in the admin inbox; use "Open in Gmail" to reply (see README to enable sending).');
 const dataDir=process.env.DATA_DIR||path.join(root,'data'),upDir=path.join(dataDir,'uploads');
 fs.mkdirSync(upDir,{recursive:true});
 const cf=path.join(dataDir,'content.json'),mf=path.join(dataDir,'messages.json');
@@ -37,8 +37,15 @@ app.post('/api/contact',async(q,r)=>{const ip=q.ip,n=(hits.get(ip)||0)+1;hits.se
 if(n>10)return r.status(429).json({error:'Too many messages. Try later.'});
 const{name,email,subject,message}=q.body||{},s=(v,m)=>typeof v==='string'&&v.trim().length>0&&v.length<=m;
 if(!s(name,120)||!s(subject,200)||!s(message,5000)||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email||'')||message.trim().length<10)return r.status(400).json({error:'Please complete all fields.'});
-if(mailer.enabled){try{await mailer.send({name:name.trim(),email:email.trim(),subject:subject.trim(),message:message.trim()});return r.json({ok:true})}catch(err){console.error('Email failed:',err.message);return r.status(502).json({error:'Email could not be sent.'})}}
-try{const m=rd(mf,[]);m.unshift({id:crypto.randomBytes(6).toString('hex'),date:new Date().toISOString(),name:name.trim(),email:email.trim(),subject:subject.trim(),message:message.trim()});wr(mf,m.slice(0,1000));r.json({ok:true})}catch(err){console.error('Could not save message:',err.message);r.status(500).json({error:'Could not save the message.'})}});
+try{const m=rd(mf,[]);m.unshift({id:crypto.randomBytes(6).toString('hex'),date:new Date().toISOString(),name:name.trim(),email:email.trim(),subject:subject.trim(),message:message.trim()});wr(mf,m.slice(0,1000));if(mailer.enabled&&process.env.NOTIFY_OWNER==='yes')mailer.send({name:name.trim(),email:email.trim(),subject:subject.trim(),message:message.trim()}).catch(e=>console.error('Notify failed:',e.message));r.json({ok:true})}catch(err){console.error('Could not save message:',err.message);r.status(500).json({error:'Could not save the message.'})}});
+app.get('/api/mail-status',auth,(q,r)=>r.json({enabled:mailer.enabled,to:mailer.to||null}));
+app.post('/api/mail-test',auth,async(q,r)=>{if(!mailer.enabled)return r.status(400).json({error:'Email is not configured. The server did not find GMAIL_USER and GMAIL_APP_PASSWORD.'});
+try{await mailer.send({name:'Admin test',email:mailer.to,subject:'Test email from your portfolio',message:'If you can read this, email delivery from your portfolio works.'});r.json({ok:true,to:mailer.to})}catch(err){console.error('Test email failed:',err.message);r.status(500).json({error:err.message})}});
+app.post('/api/messages/:id/reply',auth,async(q,r)=>{const list=rd(mf,[]),m=list.find(x=>x.id===q.params.id);if(!m)return r.status(404).json({error:'Message not found.'});
+const body=String(q.body?.body||'').trim();if(body.length<2||body.length>8000)return r.status(400).json({error:'Write your reply first.'});
+if(!mailer.enabled)return r.status(400).json({error:'Sending needs GMAIL_USER and GMAIL_APP_PASSWORD in your .env file (then restart). Until then, use "Open in Gmail".'});
+try{await mailer.reply({to:m.email,subject:'Re: '+String(m.subject).replace(/^re:\s*/i,''),text:body+'\n\n--\nAbeera Iftikhar\nHR & People Operations\n\n> '+String(m.message).split('\n').join('\n> ')});
+(m.replies||(m.replies=[])).push({date:new Date().toISOString(),text:body});wr(mf,list);r.json({ok:true})}catch(err){console.error('Reply failed:',err.message);r.status(502).json({error:'Gmail refused to send: '+err.message})}});
 app.get('/api/messages',auth,(q,r)=>r.json(rd(mf,[])));
 app.delete('/api/messages/:id',auth,(q,r)=>{wr(mf,rd(mf,[]).filter(m=>m.id!==q.params.id));r.json({ok:true})});
 app.use('/uploads',express.static(upDir,{maxAge:'7d'}));

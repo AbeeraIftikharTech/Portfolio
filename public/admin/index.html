@@ -18,7 +18,7 @@ main{padding:28px;max-width:860px}h2{margin:0 0 6px}.card{background:#fff;border
 <div id="app" hidden><header><b>Portfolio admin</b><a class="b s" href="/" target="_blank" style="text-decoration:none">View site</a><button class="b s" id="bk">Download backup</button><button class="b" id="sv">Save changes</button><button class="b s" id="lo">Log out</button></header><div class="wrap"><nav id="nav"></nav><main id="main"></main></div></div>
 <div id="st" role="status"></div>
 <script>
-const $=s=>document.querySelector(s);let T=sessionStorage.getItem('t'),C=null,M=[],tab='hero';
+const $=s=>document.querySelector(s);let T=sessionStorage.getItem('t'),C=null,M=[],MS={},RP=null,RT={},tab='hero';
 const F={
 hero:{label:'Hero',kind:'obj',f:[['eyebrow','Small label'],['title','Headline'],['highlight','Highlighted headline part'],['cycleLabel','Text before the cycling word'],['words','Cycling words (one per line)','lines'],['lead','Intro text','area'],['image','Hero image','img']]},
 contact:{label:'Contact & profile',kind:'obj',f:[['email','Public email'],['linkedin','LinkedIn URL'],['github','GitHub profile URL'],['location','Location'],['formEndpoint','External form URL (optional; empty = built-in inbox)']]},
@@ -45,14 +45,20 @@ if(Array.isArray(t))return`<label>${l}<select ${id}>${t.map(o=>`<option value="$
 if(t==='imgs')return`<label>${l}<textarea ${id} data-l="1" rows="4">${e((v||[]).join('\n'))}</textarea></label><button class="b s" data-upa="${P}" type="button" style="margin-top:6px">Upload and add image</button>`;
 if(t==='img')return`<label>${l}</label><div class="img">${v?`<img src="${e(v)}" alt="">`:''}<input ${id} value="${e(v)}" placeholder="Image link or upload"><button class="b s" data-up="${P}" type="button">Upload</button></div>`;
 return`<label>${l}<input ${id} value="${e(v)}"></label>`}
+const mailCard=()=>`<div class="card" style="border-left:4px solid ${MS.enabled?'#2e7d32':'#4A7FA7'}">${MS.enabled?`<b>Sending replies is ON.</b> Replies you write here are emailed to the visitor from ${e(MS.to)}.<br><br><button class="b s" data-mt="1">Send test email</button>`:`<b>Replying:</b> click <i>Reply</i> on a message, write your answer and press <i>Open in Gmail</i>. Gmail opens with the visitor's address and your text filled in, ready to send from your own account. To send directly from this page instead, add GMAIL_USER and GMAIL_APP_PASSWORD to your <code>.env</code> file and restart (see README).`}</div>`;
+const msgCard=m=>`<div class="card msg"><h4><span>${e(m.subject)}</span><button class="b s" data-rp="${m.id}">Reply</button><button class="b d" data-dm="${m.id}">Delete</button></h4><div class="hint">${e(m.name)} · <a href="mailto:${e(m.email)}">${e(m.email)}</a> · ${new Date(m.date).toLocaleString()}</div><p style="white-space:pre-wrap">${e(m.message)}</p>${(m.replies||[]).map(x=>`<div class="card" style="background:#EAF3FA;margin:8px 0 0"><div class="hint">Your reply · ${new Date(x.date).toLocaleString()}</div><p style="white-space:pre-wrap;margin:4px 0 0">${e(x.text)}</p></div>`).join('')}${RP===m.id?`<label>Your reply to ${e(m.email)}<textarea data-rt="${m.id}" rows="5" placeholder="Write your reply...">${e(RT[m.id]||'')}</textarea></label><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="b" data-send="${m.id}">Send reply</button><button class="b s" data-gm="${m.id}">Open in Gmail</button><button class="b s" data-rp="">Cancel</button></div>`:''}</div>`;
 function draw(){const s=F[tab];$('#nav').innerHTML=Object.entries(F).map(([k,v])=>`<button data-t="${k}" class="${k===tab?'on':''}">${v.label}${k==='messages'&&M.length?' ('+M.length+')':''}</button>`).join('');let h=`<h2>${s.label}</h2>`;
-if(tab==='messages')h+=(M.length?M.map(m=>`<div class="card msg"><h4><span>${e(m.subject)}</span><button class="b d" data-dm="${m.id}">Delete</button></h4><div class="hint">${e(m.name)} · <a href="mailto:${e(m.email)}">${e(m.email)}</a> · ${new Date(m.date).toLocaleString()}</div><p style="white-space:pre-wrap">${e(m.message)}</p></div>`).join(''):'<p class="hint">No messages yet.</p>');
+if(tab==='messages')h+=mailCard()+(M.length?M.map(msgCard).join(''):'<p class="hint">No messages yet.</p>');
 else if(s.kind==='obj')h+=`<div class="card">${s.f.map(f=>fld(tab,f,(C[tab]||{})[f[0]])).join('')}</div>`;
 else{h+=(C[tab]||[]).map((it,i)=>`<div class="card"><h4><span>${i+1}. ${e(it[s.t]||'Untitled')}</span><button class="b s" data-a="up" data-i="${i}">↑</button><button class="b s" data-a="dn" data-i="${i}">↓</button><button class="b d" data-a="del" data-i="${i}">Delete</button></h4>${s.f.map(f=>fld(tab+'.'+i,f,it[f[0]])).join('')}</div>`).join('')+`<button class="b" data-a="add">+ Add new</button>`}
 $('#main').innerHTML=h}
-document.addEventListener('input',ev=>{const t=ev.target,p=t.dataset.p;if(!p)return;set(p,t.dataset.l?t.value.split('\n').map(x=>x.trim()).filter(Boolean):t.value)});
+document.addEventListener('input',ev=>{const t=ev.target,p=t.dataset.p;if(t.dataset.rt){RT[t.dataset.rt]=t.value;return}if(!p)return;set(p,t.dataset.l?t.value.split('\n').map(x=>x.trim()).filter(Boolean):t.value)});
 document.addEventListener('change',ev=>{if(ev.target.dataset.p&&ev.target.tagName==='SELECT')set(ev.target.dataset.p,ev.target.value)});
 document.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
+if(d.rp!==undefined){RP=d.rp||null;draw();return}
+if(d.gm){const m=M.find(x=>x.id===d.gm),t=RT[d.gm]||'';window.open('https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(m.email)+'&su='+encodeURIComponent('Re: '+m.subject.replace(/^re:\s*/i,''))+'&body='+encodeURIComponent(t+'\n\n--\nAbeera Iftikhar\nHR & People Operations\n\n> '+m.message.split('\n').join('\n> ')),'_blank');return}
+if(d.send){const t=(RT[d.send]||'').trim();if(t.length<2){toast('Write your reply first');return}toast('Sending…');try{const x=await api('/api/messages/'+d.send+'/reply',{method:'POST',body:JSON.stringify({body:t})}),j=await x.json();if(!x.ok){alert(j.error);return}M=await (await api('/api/messages')).json();delete RT[d.send];RP=null;draw();toast('Reply sent to the visitor.')}catch{}return}
+if(d.mt){toast('Sending test email…');try{const x=await api('/api/mail-test',{method:'POST'}),j=await x.json();alert(x.ok?'Test email sent to '+j.to+'. Check your Gmail inbox and Spam folder.':'Email failed: '+j.error)}catch{}return}
 if(d.t){tab=d.t;draw();return}
 if(d.a){const a=C[tab],i=+d.i;if(d.a==='add')a.push(Object.fromEntries(F[tab].f.map(f=>[f[0],(f[2]==='lines'||f[2]==='imgs')?[]:''])));
 else if(d.a==='del'){if(!confirm('Delete this item?'))return;a.splice(i,1)}
@@ -62,7 +68,9 @@ if(d.up||d.upa){const inp=document.createElement('input');inp.type='file';inp.ac
 $('#sv').onclick=async()=>{try{const r=await api('/api/content',{method:'PUT',body:JSON.stringify(C)});toast(r.ok?'Saved. Changes are live on the website.':'Could not save')}catch{toast('Could not save')}};
 $('#lo').onclick=out;
 $('#bk').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(C,null,2)],{type:'application/json'}));a.download='portfolio-backup.json';a.click()};
-async function start(){const[c,m]=await Promise.all([fetch('/api/content').then(r=>r.json()),api('/api/messages').then(r=>r.json())]);C=c;M=m;$('#login').hidden=true;$('#app').hidden=false;draw()}
-$('#lf').onsubmit=async ev=>{ev.preventDefault();$('#le').textContent='';const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:$('#pw').value})});if(!r.ok){$('#le').textContent='Wrong password.';return}T=(await r.json()).token;sessionStorage.setItem('t',T);start()};
+async function start(){const[c,m,ms]=await Promise.all([fetch('/api/content').then(r=>r.json()),api('/api/messages').then(r=>r.json()),api('/api/mail-status').then(r=>r.json())]);C=c;M=m;MS=ms;$('#login').hidden=true;$('#app').hidden=false;draw()}
+$('#lf').onsubmit=async ev=>{ev.preventDefault();$('#le').textContent='';const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:$('#pw').value})}).catch(()=>null);
+if(!r||r.status===404||r.status>=500){$('#le').textContent='The admin server is not running on this site. Admin needs a Node server (run npm run dev locally, or host on Render, Railway or a VPS). Static hosts such as Vercel static, Netlify or GitHub Pages cannot run it.';return}
+if(!r.ok){$('#le').textContent='Wrong password.';return}T=(await r.json()).token;sessionStorage.setItem('t',T);start()};
 if(T)start().catch(()=>{});
 </script></body></html>

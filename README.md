@@ -18,14 +18,21 @@ Deploy to any Node host (Render, Railway, a VPS). Set the ADMIN_PASSWORD environ
 and keep the `data/` folder on persistent storage (or set DATA_DIR). It holds content.json (your edits),
 messages.json (contact form inbox) and uploads/ (images). Back it up, or use "Download backup" in admin.
 
-## Contact form -> your Gmail
-1. Google account -> Security -> turn on 2-Step Verification.
-2. Open https://myaccount.google.com/apppasswords and create an app password (16 letters).
-3. Copy `.env.example` to a new file named `.env` and fill in GMAIL_USER and GMAIL_APP_PASSWORD
-   (also set ADMIN_PASSWORD). Restart the server. Startup should print "Contact form emails go to ...".
-4. On a host such as Render/Railway, add the same values as environment variables instead of a .env file.
-Each message arrives in your Gmail; press Reply and it goes to the visitor.
-Until this is set up, messages are saved in the admin Messages tab instead.
+## Hosting: what works where
+The admin panel, saved edits, contact inbox and Gmail delivery all need the Node server (`npm start`).
+Static hosts (Vercel static, Netlify, GitHub Pages) show only the built-in default content and cannot run admin or email.
+Use a Node host (Render, Railway, a VPS) and keep the `data/` folder on persistent storage, or edits are lost on redeploy.
+On the host, set ADMIN_PASSWORD, GMAIL_USER and GMAIL_APP_PASSWORD as environment variables
+(the password `admin123` only works if ADMIN_PASSWORD is not set).
+
+## Messages and replies
+Visitor messages are saved in Admin -> Messages. Click Reply on a message:
+- "Open in Gmail": opens Gmail with the visitor's address and your text filled in (no setup needed).
+- "Send reply": emails the visitor directly from the admin page. Needs setup:
+  1. Google account -> Security -> turn on 2-Step Verification.
+  2. Create an app password at https://myaccount.google.com/apppasswords.
+  3. Run `copy .env.example .env` (Windows) or `cp .env.example .env`, fill in GMAIL_USER and GMAIL_APP_PASSWORD, restart.
+  Optional: set NOTIFY_OWNER=yes in .env to also get an email when a new message arrives.
 
 ## Admin panel (/admin)
 Edit hero, contact details, about, services, skills, toolkit, projects (screenshots, live links,
