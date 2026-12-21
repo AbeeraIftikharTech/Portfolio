@@ -1,0 +1,15 @@
+{
+  "hash": "76e818d4",
+  "configHash": "0b0917f9",
+  "lockfileHash": "f62b4c37",
+  "browserHash": "31415202",
+  "optimized": {
+    "simple-icons": {
+      "src": "../../node_modules/simple-icons/index.mjs",
+      "file": "simple-icons.js",
+      "fileHash": "10795742",
+      "needsInterop": false
+    }
+  },
+  "chunks": {}
+}

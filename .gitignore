@@ -3,5 +3,3 @@ dist
 data
 .env
 .DS_Store
-
-.vite

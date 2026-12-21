@@ -15,7 +15,7 @@ main{padding:28px;max-width:860px}h2{margin:0 0 6px}.card{background:#fff;border
 @media(max-width:760px){.wrap{grid-template-columns:1fr}nav{display:flex;overflow:auto;gap:4px;border:0}nav button{width:auto;white-space:nowrap}}
 </style></head><body>
 <div id="login"><h2>Admin login</h2><p class="hint">Enter the admin password set on the server.</p><form id="lf"><label>Password<input type="password" id="pw" autocomplete="current-password" autofocus></label><br><button class="b">Log in</button><p id="le" style="color:#b3261e"></p></form></div>
-<div id="app" hidden><header><b>Portfolio admin</b><a class="b s" href="/" target="_blank" style="text-decoration:none">View site</a><button class="b s" id="bk">Download backup</button><button class="b" id="sv">Save changes</button><button class="b s" id="lo">Log out</button></header><div class="wrap"><nav id="nav"></nav><main id="main"></main></div></div>
+<div id="app" hidden><header><b>Portfolio admin</b><a class="b s" href="/" target="_blank" style="text-decoration:none">View site</a><button class="b s" id="bk">Download backup</button><button class="b s" id="rb">Load backup</button><button class="b" id="sv">Save changes</button><button class="b s" id="lo">Log out</button></header><div class="wrap"><nav id="nav"></nav><main id="main"></main></div></div>
 <div id="st" role="status"></div>
 <script>
 const $=s=>document.querySelector(s);let T=sessionStorage.getItem('t'),C=null,M=[],MS={},RP=null,RT={},tab='hero';
@@ -35,6 +35,9 @@ approach:{label:'Professional approach',kind:'arr',t:'title',f:[['title','Princi
 messages:{label:'Messages'}};
 const e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const toast=m=>{const s=$('#st');s.textContent=m;s.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>s.style.display='none',3200)};
+const shrink=f=>new Promise((res,rej)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{URL.revokeObjectURL(u);const k=Math.min(1,1600/Math.max(im.width,im.height)),w=Math.round(im.width*k),h=Math.round(im.height*k),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),base=f.name.replace(/\.\w+$/,'');
+if(f.type==='image/png'){x.drawImage(im,0,0,w,h);const d=c.toDataURL('image/png').split(',')[1];if(d.length*.75<=6e5)return res({name:base+'.png',data:d})}
+x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);let q=.85,d;do{d=c.toDataURL('image/jpeg',q).split(',')[1];q-=.1}while(d.length*.75>6e5&&q>.3);res({name:base+'.jpg',data:d})};im.onerror=rej;im.src=u});
 const api=async(p,o={})=>{const r=await fetch(p,{...o,headers:{'Content-Type':'application/json',Authorization:'Bearer '+T}});if(r.status===401&&T){out();throw 0}return r};
 const out=()=>{sessionStorage.removeItem('t');T=null;$('#app').hidden=true;$('#login').hidden=false};
 const get=(p)=>p.split('.').reduce((o,k)=>o?.[k],C),set=(p,v)=>{const k=p.split('.'),l=k.pop();k.reduce((o,x)=>o[x],C)[l]=v};
@@ -64,9 +67,10 @@ if(d.a){const a=C[tab],i=+d.i;if(d.a==='add')a.push(Object.fromEntries(F[tab].f.
 else if(d.a==='del'){if(!confirm('Delete this item?'))return;a.splice(i,1)}
 else{const j=d.a==='up'?i-1:i+1;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]]}draw();return}
 if(d.dm){await api('/api/messages/'+d.dm,{method:'DELETE'});M=M.filter(m=>m.id!==d.dm);draw();return}
-if(d.up||d.upa){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.onchange=()=>{const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{try{toast('Uploading…');const x=await api('/api/upload',{method:'POST',body:JSON.stringify({name:f.name,data:r.result.split(',')[1]})}),j=await x.json();if(!x.ok)return toast(j.error);d.upa?set(d.upa,[...(get(d.upa)||[]),j.url]):set(d.up,j.url);draw();toast('Uploaded. Remember to save.')}catch{toast('Upload failed')}};r.readAsDataURL(f)};inp.click()}});
-$('#sv').onclick=async()=>{try{const r=await api('/api/content',{method:'PUT',body:JSON.stringify(C)});toast(r.ok?'Saved. Changes are live on the website.':'Could not save')}catch{toast('Could not save')}};
+if(d.up||d.upa){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.onchange=()=>{const f=inp.files[0];if(!f)return;shrink(f).then(async s=>{try{toast('Uploading…');const x=await api('/api/upload',{method:'POST',body:JSON.stringify(s)}),j=await x.json();if(!x.ok)return toast(j.error);d.upa?set(d.upa,[...(get(d.upa)||[]),j.url]):set(d.up,j.url);draw();toast('Uploaded. Remember to save.')}catch{toast('Upload failed')}}).catch(()=>toast('Could not read that image'))};inp.click()}});
+$('#sv').onclick=async()=>{try{const r=await api('/api/content',{method:'PUT',body:JSON.stringify(C)});if(r.ok)toast('Saved. Changes are live on the website.');else{const j=await r.json().catch(()=>({}));alert(j.error||'Could not save')}}catch{toast('Could not save')}};
 $('#lo').onclick=out;
+$('#rb').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='application/json';i.onchange=async()=>{try{const j=JSON.parse(await i.files[0].text());if(!j||typeof j!=='object'||Array.isArray(j))throw 0;C=j;draw();toast('Backup loaded. Press Save changes to publish it.')}catch{alert('That file is not a valid backup.')}};i.click()};
 $('#bk').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(C,null,2)],{type:'application/json'}));a.download='portfolio-backup.json';a.click()};
 async function start(){const[c,m,ms]=await Promise.all([fetch('/api/content').then(r=>r.json()),api('/api/messages').then(r=>r.json()),api('/api/mail-status').then(r=>r.json())]);C=c;M=m;MS=ms;$('#login').hidden=true;$('#app').hidden=false;draw()}
 $('#lf').onsubmit=async ev=>{ev.preventDefault();$('#le').textContent='';const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:$('#pw').value})}).catch(()=>null);

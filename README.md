@@ -25,6 +25,18 @@ Use a Node host (Render, Railway, a VPS) and keep the `data/` folder on persiste
 On the host, set ADMIN_PASSWORD, GMAIL_USER and GMAIL_APP_PASSWORD as environment variables
 (the password `admin123` only works if ADMIN_PASSWORD is not set).
 
+## Deploy on Vercel (admin, messages and replies work online)
+Vercel cannot keep files, so edits and messages are stored in a free Upstash Redis database.
+1. Push this project to GitHub (Vercel redeploys automatically).
+2. Vercel dashboard -> your project -> Storage (or Marketplace) -> create an Upstash Redis database (free plan) -> connect it to the project.
+   This adds the variables KV_REST_API_URL and KV_REST_API_TOKEN (or UPSTASH_REDIS_REST_URL / _TOKEN).
+3. Project -> Settings -> Environment Variables: add ADMIN_PASSWORD (required: choose a strong one),
+   and optionally GMAIL_USER and GMAIL_APP_PASSWORD to send replies from the admin page.
+4. Deployments -> latest -> Redeploy, so the new variables are used.
+5. Open https://YOUR-SITE.vercel.app/admin and log in with your ADMIN_PASSWORD.
+To move your local edits online: in local admin press "Download backup", then in the live admin press "Load backup"
+and "Save changes". Images uploaded locally must be uploaded again on the live admin.
+
 ## Messages and replies
 Visitor messages are saved in Admin -> Messages. Click Reply on a message:
 - "Open in Gmail": opens Gmail with the visitor's address and your text filled in (no setup needed).
