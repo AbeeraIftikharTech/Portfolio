@@ -265,3 +265,5 @@ dialog.pop{animation:none}
 
 [hidden]{display:none!important}
 a.irow{text-decoration:none}
+
+#st a{text-decoration:underline;font-weight:700}

@@ -88,8 +88,12 @@ f.onsubmit=async ev=>{ev.preventDefault();
 const bad=[...f.querySelectorAll('input,textarea')].filter(el=>{const x=!el.validity.valid||!el.value.trim();el.classList.toggle('bad',x);return x});
 if(bad.length){st.textContent='Please complete the highlighted fields with a valid email and a message of 10 or more characters.';bad[0].focus();return}
 st.textContent='Sending…';
-try{const r=await fetch(K.formEndpoint||'/api/contact',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(f)))});if(!r.ok)throw 0;st.textContent='Thank you. Your message has been sent.';f.reset()}
-catch{st.textContent='Your message could not be sent right now.'+(K.email?' Please email '+K.email+' directly.':'')}};
+const v=Object.fromEntries(new FormData(f));let r=null;
+try{r=await fetch(K.formEndpoint||'/api/contact',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(v)})}catch{}
+if(r&&r.ok){st.textContent='Thank you. Your message has been sent.';f.reset();return}
+const why=r&&r.status===502?'Your message could not be delivered by email right now.':!r||r.status>=500||r.status===404?'The contact service is not responding. If you run the site yourself, make sure the server is running (npm run dev starts it).':r.status===429?'Too many messages were sent. Please try again later.':(await r.json().catch(()=>({}))).error||'Please check the form and try again.';
+st.textContent=why+' ';
+if(K.email){const a=document.createElement('a');a.href='mailto:'+K.email+'?subject='+encodeURIComponent(v.subject)+'&body='+encodeURIComponent(v.message+'\n\n'+v.name+' ('+v.email+')');a.textContent='Send this by email instead';st.append(a)}};
 
 /* scroll reveal */
 if(!calm){
